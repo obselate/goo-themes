@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+artifacts/
+deps/
+.vs/
+.idea/
+.env
+.env.*
+*.user
+*.suo
+*.nupkg
+*.snupkg
+*.lscache
+**/__pycache__/
