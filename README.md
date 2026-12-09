@@ -1,8 +1,8 @@
 # Goo Themes
 
-Drop-in `Goo.Theme` palettes for [Goo](https://github.com/obselate/goo) desktop applications.
+Drop-in `Goo.Theme` palettes and bundled fonts for [Goo](https://github.com/obselate/goo) applications across G#, C#, F#, and VB.NET (`net10.0` and `net11.0`).
 
-`Goo.Themes` references only `Goo` and has zero dependency on `Goo.Widgets`. Each theme sets root inherited styles, window chrome and backdrop properties, primitive slots (`Button`, `TextEntry`, `TextEditor`, `Portal`), semantic `Classes`, and custom color and metric tokens.
+`Goo.Themes` depends only on `Goo` and has zero dependency on `Goo.Widgets`. Each theme configures inherited root styles, bundled `Vend Sans` and `JetBrains Mono` variable fonts, window chrome and backdrop options, primitive slots (`Button`, `TextEntry`, `TextEditor`, `Portal`), semantic `Classes`, and custom color and metric tokens.
 
 ## Use
 
@@ -17,10 +17,10 @@ let window = Window{
 }
 ```
 
-Included themes: `Default` (`Bone` light with `Ink` dark), `Bone`, `BoneGlass`, `Ink`, `InkGlass`, `GitHubDark`, `Fluent`, `FluentMica`, `FluentLight`, `FluentDark`, `Native`, `Paper`, `Nordic`, `Cyber`, and `Emerald`.
+Included themes: `Default` (`Bone` light with `Ink` dark), `Bone`, `BoneGlass`, `Ink`, `InkGlass`, `GitHubDark`, `Fluent`, `FluentMica`, `FluentLight`, `FluentDark`, `Native`, `Paper`, `Nordic`, `Cyber`, and `Emerald`, plus `Themes.WithGlass(Theme)` and `Themes.WithHighContrast(Theme)`.
 
-## Build
+## Build and Test
 
 ```sh
-bash scripts/verify.sh
+dotnet test Goo.Themes.slnx -c Release
 ```

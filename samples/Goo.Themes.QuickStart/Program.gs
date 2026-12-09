@@ -5,57 +5,73 @@ import Goo.Themes
 
 internal sealed class QuickStartCell : Cell {
   private var dark bool = false
-  private var owner Window?
+  private var presetIndex int32 = 0
 
-  internal func Attach(window Window) {
-    owner = window
+  private func currentPresetName() string -> switch presetIndex {
+    case 0: "Default"
+    case 1: "Fluent"
+    case 2: "Paper"
+    case 3: "Nordic"
+    case 4: "Cyber"
+    default: "Emerald"
   }
 
-  public override func Build() Blob -> Container{
-    Padding: 24,
-    Gap: 16,
-    Children: []Blob{
+  private func currentPresetTheme() Theme -> switch presetIndex {
+    case 0: Themes.Default
+    case 1: Themes.Fluent
+    case 2: Themes.Paper
+    case 3: Themes.Nordic
+    case 4: Themes.Cyber
+    default: Themes.Emerald
+  }
+
+  protected override func Build() Blob {
+    let window = Host
+    return Container{
+      Padding: 24.0,
+      Gap: 16.0,
       Container{
         Class: "card",
-        Gap: 12,
-        Children: []Blob{
-          Text{ Content: "Goo Themes QuickStart", FontSize: 20, FontWeight: 600 },
-          Text{ Class: "muted", Content: "Toggle between Bone and Ink with one property." },
-          Row{
-            Gap: 8,
-            Children: []Blob{
-              Button{
-                Class: "primary",
-                OnClick: () -> {
-                  dark = !dark
-                  if let w = owner {
-                    w.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light
-                  }
-                  Rebuild()
-                },
-                Children: []Blob{ Text(dark ? "Switch to Light" : "Switch to Dark") },
-              },
-              Theme.Scope(Themes.Emerald, () -> Button{
-                Class: "primary",
-                Children: []Blob{ Text("Emerald Subtree") },
-              }),
+        Gap: 12.0,
+        Text{ Content: "Goo Themes QuickStart", FontSize: 20.0, FontWeight: 600 },
+        Text{ Class: "muted", Content: "Active preset: ${currentPresetName()} (${dark ? "Dark" : "Light"})" },
+        Text{ Class: "code", Content: "Theme: Themes.${currentPresetName()}" },
+        Row{
+          Gap: 8.0,
+          Button{
+            Class: "primary",
+            OnClick: () -> {
+              dark = !dark
+              window.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light
+              Rebuild()
             },
+            Text(dark ? "Switch to Light" : "Switch to Dark"),
           },
+          Button{
+            OnClick: () -> {
+              presetIndex = (presetIndex + 1) % 6
+              window.Theme = currentPresetTheme()
+              Rebuild()
+            },
+            Text("Next Theme"),
+          },
+          Theme.Scope(Themes.Emerald, () -> Button{
+            Class: "primary",
+            Text("Emerald Subtree"),
+          }),
         },
       },
-    },
+    }
   }
 }
 
 func Main() {
-  let root = QuickStartCell()
   let window = Window{
     Title: "Goo Themes QuickStart",
-    Size: LayoutSize(480, 260),
+    Size: LayoutSize(520.0, 280.0),
     Theme: Themes.Default,
     ThemeTransition: Motion.Tween(220.0, Easing.EaseOut),
-    Root: root,
+    Root: QuickStartCell(),
   }
-  root.Attach(window)
   Application.Run(window)
 }
