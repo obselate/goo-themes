@@ -21,14 +21,28 @@ env:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+      - name: Read SDK version
+        id: sdk
+        run: printf 'version=%s\n' "$(jq -er '.sdk.version' global.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/goo-dotnet
+          DOTNET_MULTILEVEL_LOOKUP: 0
         with:
-          global-json-file: global.json
+          dotnet-version: |
+            10.0.404
+            ${{ steps.sdk.outputs.version }}
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('global.json', 'Directory.Build.props', 'Directory.Packages.props', 'NuGet.Config', '**/*.gsproj', '**/*.csproj', '**/*.fsproj', '**/*.vbproj') }}
+          restore-keys: nuget-${{ runner.os }}-${{ runner.arch }}-
       - name: Read package version
         id: version
         run: |
@@ -37,9 +51,200 @@ jobs:
             test "$GITHUB_REF_NAME" = "v$version"
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
-      - run: bash scripts/verify.sh
+      - name: Restore
+        run: dotnet restore Goo.Themes.slnx
+      - name: Build
+        run: dotnet build Goo.Themes.slnx -c Release --no-restore
+      - name: Test
+        run: dotnet test Goo.Themes.slnx -c Release --no-build
+      - name: Pack
+        run: |
+          dotnet pack src/Goo.Themes/Goo.Themes.gsproj -c Release --no-build --no-restore -o artifacts/packages
+          (cd artifacts/packages && sha256sum "Goo.Themes.${{ steps.version.outputs.version }}.nupkg" > SHA256SUMS)
+      - name: Verify clean package consumer
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          gsharp_sdk="$(jq -er '."msbuild-sdks"."Gsharp.NET.Sdk"' global.json)"
+          work="$RUNNER_TEMP/pkg-consumer"
+          rm -rf "$work"
+          mkdir -p "$work/cs" "$work/gs"
+          cat > "$work/NuGet.Config" <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local" value="$GITHUB_WORKSPACE/artifacts/packages" />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+            </packageSources>
+          </configuration>
+          EOF
+          cat > "$work/global.json" <<EOF
+          {
+            "sdk": {
+              "version": "${{ steps.sdk.outputs.version }}",
+              "rollForward": "major",
+              "allowPrerelease": false
+            },
+            "msbuild-sdks": {
+              "Gsharp.NET.Sdk": "$gsharp_sdk"
+            }
+          }
+          EOF
+          cat > "$work/cs/ConsumerCs.csproj" <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Library</OutputType>
+              <TargetFramework>net10.0</TargetFramework>
+              <Nullable>enable</Nullable>
+              <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Goo.Themes" Version="$version" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > "$work/cs/Smoke.cs" <<'EOF'
+          using Goo;
+          using Goo.Themes;
+
+          public static class Smoke
+          {
+              public static Blob Build()
+              {
+                  Theme baseTheme = Themes.Default;
+                  Theme glass = Themes.WithGlass(Themes.Nordic);
+                  Theme hc = Themes.WithHighContrast(Themes.Ink);
+                  return Theme.Scope(glass, () => new Column
+                  {
+                      Gap = 8.0,
+                      Children =
+                      {
+                          new Text(baseTheme.FontFamily ?? ""),
+                          new Button { Class = "primary", Children = { new Text(hc.GetMetric("high-contrast").ToString()) } },
+                      },
+                  });
+              }
+          }
+          EOF
+          cat > "$work/gs/ConsumerGs.gsproj" <<EOF
+          <Project Sdk="Gsharp.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Library</OutputType>
+              <TargetFramework>net10.0</TargetFramework>
+              <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Goo.Themes" Version="$version" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > "$work/gs/Smoke.gs" <<'EOF'
+          package ConsumerGs
+
+          import Goo
+          import Goo.Themes
+
+          public shared class Smoke {
+            public func Build() Blob {
+              let baseTheme = Themes.Default
+              let glass = Themes.WithGlass(Themes.Nordic)
+              let hc = Themes.WithHighContrast(Themes.Ink)
+              return Theme.Scope(glass, () -> Column{
+                Gap: 8.0,
+                Text(baseTheme.FontFamily ?? ""),
+                Button{ Class: "primary", Text(hc.GetMetric("high-contrast").ToString()) },
+              })
+            }
+          }
+          EOF
+          dotnet build "$work/cs/ConsumerCs.csproj" -c Release
+          dotnet build "$work/gs/ConsumerGs.gsproj" -c Release
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: Goo.Themes
           path: artifacts/packages/*
           if-no-files-found: error
+
+  release:
+    if: github.repository == 'obselate/goo-themes' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      packages: write
+    env:
+      THEMES_VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+      - name: Read SDK version
+        id: sdk
+        run: printf 'version=%s\n' "$(jq -er '.sdk.version' global.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/goo-dotnet
+          DOTNET_MULTILEVEL_LOOKUP: 0
+        with:
+          dotnet-version: |
+            10.0.404
+            ${{ steps.sdk.outputs.version }}
+      - name: Validate release tag
+        run: |
+          test "$GITHUB_REF_NAME" = "v$THEMES_VERSION"
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: Goo.Themes
+          path: artifacts/packages
+      - name: Verify package checksum
+        working-directory: artifacts/packages
+        run: sha256sum --check SHA256SUMS
+      - name: Require NuGet identity
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: test -n "$NUGET_USER"
+      - name: Get temporary NuGet API key
+        id: nuget
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish to NuGet.org and GitHub Packages
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "artifacts/packages/Goo.Themes.$THEMES_VERSION.nupkg" \
+            --api-key "$NUGET_API_KEY" \
+            --source https://api.nuget.org/v3/index.json \
+            --no-symbols \
+            --skip-duplicate
+          dotnet nuget push "artifacts/packages/Goo.Themes.$THEMES_VERSION.nupkg" \
+            --api-key "${{ github.token }}" \
+            --source https://nuget.pkg.github.com/obselate/index.json \
+            --no-symbols \
+            --skip-duplicate
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$THEMES_VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          awk -v ver="$THEMES_VERSION" '$0 ~ "^## " ver " " {flag=1; next} /^## / {if (flag) exit} flag' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          if [[ ! -s "$RUNNER_TEMP/release-notes.md" ]]; then
+            cp CHANGELOG.md "$RUNNER_TEMP/release-notes.md"
+          fi
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" \
+              "artifacts/packages/Goo.Themes.$THEMES_VERSION.nupkg" \
+              artifacts/packages/SHA256SUMS \
+              "${flags[@]}" \
+              --verify-tag \
+              --title "Goo Themes $THEMES_VERSION" \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi

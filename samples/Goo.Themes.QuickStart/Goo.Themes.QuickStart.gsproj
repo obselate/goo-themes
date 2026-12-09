@@ -1,8 +1,9 @@
 <Project Sdk="Gsharp.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>Goo.Themes.QuickStart</RootNamespace>
+    <AssemblyName>Goo.Themes.QuickStart</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Goo.Themes/Goo.Themes.gsproj" />

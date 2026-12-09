@@ -1,38 +1,45 @@
 <Project Sdk="Gsharp.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <LanguageTargets Condition="'$(TargetFramework)' == '' and '$(TargetFrameworks)' != ''">$(MSBuildToolsPath)/Microsoft.Common.CrossTargeting.targets</LanguageTargets>
     <RootNamespace>Goo.Themes</RootNamespace>
     <AssemblyName>Goo.Themes</AssemblyName>
-    <Version>0.1.0</Version>
     <PackageId>Goo.Themes</PackageId>
+    <Version>$(GooThemesVersion)</Version>
     <Title>Goo Themes</Title>
     <Authors>obselate</Authors>
-    <Description>Drop-in cascading themes for Goo applications.</Description>
+    <Description>Drop-in cascading themes and bundled fonts for Goo across .NET languages.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/obselate/goo-themes</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/obselate/goo-themes</PackageProjectUrl>
-    <PackageTags>goo;gsharp;theme;styling;desktop;ui</PackageTags>
+    <PackageTags>goo;gsharp;dotnet;themes;ui;desktop</PackageTags>
+    <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <DebugType>embedded</DebugType>
     <IncludeSymbols>false</IncludeSymbols>
     <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeThemeDocumentation</TargetsForTfmSpecificBuildOutput>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Goo" Version="[0.32.14, 0.33.0)" />
+    <PackageReference Include="Goo" />
+    <EmbeddedResource Include="Fonts/*.ttf" LogicalName="Goo.Themes.Fonts.%(Filename)%(Extension)" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <None Include="../../CHANGELOG.md" Pack="true" PackagePath="/" />
     <None Include="../../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="/" />
+    <None Include="Fonts/*-OFL.txt" Pack="true" PackagePath="licenses/" />
   </ItemGroup>
-  <Target Name="PopulateThemeDocumentation" AfterTargets="CoreCompile" Condition="'$(DocumentationFile)' != ''">
+  <Target Name="RegisterThemeDocumentation" AfterTargets="CoreCompile" Condition="'$(DocumentationFile)' != ''">
     <ItemGroup>
       <DocFileItem Include="$(DocumentationFile)" />
       <FinalDocFile Include="$(OutDir)$([System.IO.Path]::GetFileName('$(DocumentationFile)'))" />
     </ItemGroup>
   </Target>
-  <Target Name="IncludeThemeDocumentation">
+  <Target Name="IncludeThemeDocumentation" DependsOnTargets="BuildOnlySettings;ResolveReferences">
     <ItemGroup>
-      <BuildOutputInPackage Include="$(TargetDir)Goo.Themes.xml">
+      <BuildOutputInPackage Include="$(TargetDir)Goo.Themes.xml" Condition="Exists('$(TargetDir)Goo.Themes.xml')">
         <TargetPath>Goo.Themes.xml</TargetPath>
         <FinalOutputPath>$(TargetDir)Goo.Themes.xml</FinalOutputPath>
       </BuildOutputInPackage>
