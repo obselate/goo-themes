@@ -55,7 +55,7 @@ public shared partial class Themes {
     HoverSelectedClass = true,
     TransitionMs = 83.0,
     PanelShadows = []BoxShadow{},
-    OverlayShadows = []BoxShadow{ BoxShadow{ OffsetY: 8.0, Blur: 16.0, Color: Color.Black.WithAlpha(0.14) } },
+    OverlayShadows = []BoxShadow{ BoxShadow{ OffsetY: 8.0, Blur: 16.0, Color: Color.Black.WithOpacity(0.14) } },
     ControlShadows = []BoxShadow{ BoxShadow{ Inset: true, OffsetY: -1.0, Color: Color.Rgba(0, 0, 0, 26) } },
     FieldShadows = []BoxShadow{},
   }
@@ -113,7 +113,7 @@ public shared partial class Themes {
     HoverSelectedClass = true,
     TransitionMs = 83.0,
     PanelShadows = []BoxShadow{},
-    OverlayShadows = []BoxShadow{ BoxShadow{ OffsetY: 8.0, Blur: 16.0, Color: Color.Black.WithAlpha(0.26) } },
+    OverlayShadows = []BoxShadow{ BoxShadow{ OffsetY: 8.0, Blur: 16.0, Color: Color.Black.WithOpacity(0.26) } },
     ControlShadows = []BoxShadow{ BoxShadow{ Inset: true, OffsetY: 1.0, Color: Color.Rgba(255, 255, 255, 6) } },
     FieldShadows = []BoxShadow{},
   }
@@ -122,15 +122,14 @@ public shared partial class Themes {
     let baseTheme = BuildFromSpec(dark ? FluentDarkSpec() : FluentLightSpec())
     let overlay = baseTheme.GetColor("overlay", Color.Parse("#fcfcfc"))
     let glass = WithGlass(baseTheme)
-    glass.WindowsBackdrop = WindowsBackdropOptions{ Material: WindowsBackdropMaterial.Mica }
-    glass.SetColor("overlay", overlay.WithAlpha(dark ? 0.5 : 0.6))
+    glass.SetColor("overlay", overlay.WithOpacity(dark ? 0.5 : 0.6))
     glass.SetMetric("overlay-blur", 30.0)
     glass.SetColor("hover", dark ? Color.Rgba(255, 255, 255, 15) : Color.Rgba(0, 0, 0, 9))
     glass.SetColor("pressed", dark ? Color.Rgba(255, 255, 255, 10) : Color.Rgba(0, 0, 0, 6))
     glass.SetColor("active", dark ? Color.Rgba(255, 255, 255, 15) : Color.Rgba(0, 0, 0, 9))
     glass.SetColor("highlight", Color.Transparent)
     glass.SetColor("hairline", dark ? Color.Rgba(255, 255, 255, 24) : Color.Rgba(0, 0, 0, 41))
-    glass.SetClass("overlay", Style{ BackgroundColor: overlay.WithAlpha(dark ? 0.5 : 0.6), BackdropBlur: 30.0 })
+    glass.SetClass("overlay", Style{ BackgroundColor: overlay.WithOpacity(dark ? 0.5 : 0.6), BackdropBlur: 30.0 })
     glass.HighContrast = WithHighContrast(baseTheme)
     return glass
   }
@@ -144,7 +143,7 @@ public shared partial class Themes {
     }
   }
 
-  /// Adaptive Fluent theme over the Mica window material with blurred acrylic overlays.
+  /// Adaptive Fluent theme over Mica on Windows and blur on other systems, with blurred acrylic overlays.
   public prop FluentMica Theme {
     get {
       let light = buildFluentMica(false)

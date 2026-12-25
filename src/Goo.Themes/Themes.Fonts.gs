@@ -23,7 +23,7 @@ public shared partial class Themes {
           sansBytes,
           weight,
           false,
-          0u,
+          0,
           []FontVariation{ FontVariation("wght", float32(weight)) }
         )
         index++
@@ -34,7 +34,7 @@ public shared partial class Themes {
           monoBytes,
           weight,
           false,
-          0u,
+          0,
           []FontVariation{ FontVariation("wght", float32(weight)) }
         )
         index++

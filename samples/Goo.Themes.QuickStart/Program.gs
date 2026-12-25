@@ -2,6 +2,7 @@ package Goo.Themes.QuickStart
 
 import Goo
 import Goo.Themes
+import System
 
 internal sealed class QuickStartCell : Cell {
   private var dark bool = false
@@ -43,7 +44,6 @@ internal sealed class QuickStartCell : Cell {
             OnClick: () -> {
               dark = !dark
               window.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light
-              Rebuild()
             },
             Text(dark ? "Switch to Light" : "Switch to Dark"),
           },
@@ -51,7 +51,6 @@ internal sealed class QuickStartCell : Cell {
             OnClick: () -> {
               presetIndex = (presetIndex + 1) % 6
               window.Theme = currentPresetTheme()
-              Rebuild()
             },
             Text("Next Theme"),
           },
@@ -70,7 +69,7 @@ func Main() {
     Title: "Goo Themes QuickStart",
     Size: LayoutSize(520.0, 280.0),
     Theme: Themes.Default,
-    ThemeTransition: Motion.Tween(220.0, Easing.EaseOut),
+    ThemeTransition: Motion.Tween(TimeSpan.FromMilliseconds(220.0), Easing.EaseOut),
     Root: QuickStartCell(),
   }
   Application.Run(window)

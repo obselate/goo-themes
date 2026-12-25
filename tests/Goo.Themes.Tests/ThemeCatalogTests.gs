@@ -91,22 +91,22 @@ public open class ThemeCatalogTests {
 
       let fonts = first.Fonts
       Assert.NotNull(fonts)
-      Assert.Equal(8, fonts!!.Length)
+      Assert.Equal(8, fonts!!.Count)
       Assert.Contains(fonts, f -> f.Family == "Vend Sans" && f.Weight == 400)
       Assert.Contains(fonts, f -> f.Family == "Vend Sans" && f.Weight == 600)
       Assert.Contains(fonts, f -> f.Family == "JetBrains Mono" && f.Weight == 400)
 
       for key in requiredColors {
-        Assert.True(first.TryGetColor(key, out var _), "Missing color token: $key")
+        Assert.True(first.GetColor(key) != nil, "Missing color token: $key")
       }
       for key in requiredMetrics {
-        Assert.True(first.TryGetMetric(key, out var _), "Missing metric token: $key")
+        Assert.True(first.GetMetric(key) != nil, "Missing metric token: $key")
       }
       for key in removedMetrics {
-        Assert.False(first.TryGetMetric(key, out var _), "Removed 0.23 metric token still present: $key")
+        Assert.True(first.GetMetric(key) == nil, "Removed 0.23 metric token still present: $key")
       }
       for key in removedColors {
-        Assert.False(first.TryGetColor(key, out var _), "Removed 0.23 color token still present: $key")
+        Assert.True(first.GetColor(key) == nil, "Removed 0.23 color token still present: $key")
       }
       for name in requiredClasses {
         Assert.True(first.Classes.ContainsKey(name), "Missing class style: $name")
@@ -133,7 +133,7 @@ public open class ThemeCatalogTests {
       Assert.NotNull(darkTheme)
       Assert.NotEqual(lightTheme!!.GetColor("canvas"), darkTheme!!.GetColor("canvas"))
       Assert.True(
-        relativeLuminance(lightTheme!!.GetColor("canvas")) > relativeLuminance(darkTheme!!.GetColor("canvas")),
+        relativeLuminance(lightTheme!!.GetColor("canvas")!!) > relativeLuminance(darkTheme!!.GetColor("canvas")!!),
         "Light canvas must be brighter than dark canvas."
       )
     }
@@ -147,16 +147,17 @@ public open class ThemeCatalogTests {
 
   @Fact
   public func WithGlassConfiguresBackdropAndPreservesDarkAndHighContrastVariants() {
+    let material = OperatingSystem.IsWindows() ? WindowBackdrop.Mica : WindowBackdrop.Blurred
     let glass = Themes.WithGlass(Themes.Default)
-    Assert.Equal(true, glass.Transparent)
-    Assert.Equal(WindowBackdrop.Blur, glass.Backdrop)
+    Assert.Equal(material, glass.Backdrop)
     Assert.NotNull(glass.BackdropFallbackColor)
     Assert.Equal(uint8(255), glass.BackdropFallbackColor!!.A)
     Assert.True(glass.BackgroundColor!!.A < uint8(255))
     Assert.NotNull(glass.Dark)
-    Assert.Equal(WindowBackdrop.Blur, glass.Dark!!.Backdrop)
+    Assert.Equal(material, glass.Dark!!.Backdrop)
+    Assert.Equal(material, Themes.FluentMica.Backdrop)
     Assert.NotNull(glass.HighContrast)
-    Assert.False(glass.TryGetMetric("row-inset", out var _))
+    Assert.Null(glass.GetMetric("row-inset"))
   }
 
   @Fact
@@ -164,10 +165,10 @@ public open class ThemeCatalogTests {
     let hc = Themes.WithHighContrast(Themes.Default)
     Assert.Equal(1.0, hc.GetMetric("high-contrast"))
     Assert.True(hc.GetMetric("border-width") >= 2.0)
-    let surface = hc.GetColor("canvas")
-    let accent = hc.GetColor("accent")
-    let onAccent = hc.GetColor("on-accent")
-    let focus = hc.GetColor("focus")
+    let surface = hc.GetColor("canvas")!!
+    let accent = hc.GetColor("accent")!!
+    let onAccent = hc.GetColor("on-accent")!!
+    let focus = hc.GetColor("focus")!!
     Assert.True(contrastRatio(accent, surface) >= 7.0, "High-contrast accent ratio must be >= 7:1")
     Assert.True(contrastRatio(onAccent, accent) >= 7.0, "High-contrast on-accent ratio must be >= 7:1")
     Assert.True(contrastRatio(focus, surface) >= 3.0, "High-contrast focus ratio must be >= 3:1")
@@ -203,7 +204,7 @@ public open class ThemeCatalogTests {
         ),
       }
       window.Attach(host)
-      host.RenderFrame(0.016)
+      host.RenderFrame(TimeSpan.FromSeconds(0.016))
       return ProbeResult(observedRoot, observedScoped)
     }
 

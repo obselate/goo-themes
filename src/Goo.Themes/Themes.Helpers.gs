@@ -98,38 +98,33 @@ internal data struct PaletteSpec {
 
 /// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
-  /// Returns a glass variant of a theme with translucent window chrome and native backdrop blur.
-  /// @param theme The source theme to adapt for native backdrop blur.
-  /// @returns A new Theme configured with window blur and translucent overlay surfaces.
+  /// Returns a glass variant of a theme over the native window material: Mica on Windows and blur on other systems.
+  /// The material follows Window.ThemeMode, so set it when the theme has only a dark or only a light variant.
+  /// @param theme The source theme to adapt.
+  /// @returns A new Theme with a translucent window background and translucent overlay surfaces.
   public func WithGlass(theme Theme) Theme {
     if Object.ReferenceEquals(theme, nil) { throw ArgumentNullException("theme") }
     let canvas = theme.BackgroundColor ?? theme.GetColor("canvas", Color.Hex(0xF3F3F1))
     let fg = theme.Color ?? theme.GetColor("text", Color.Hex(0x17181C))
     let muted = theme.GetColor("muted-text", fg)
     let overlay = theme.GetColor("overlay", canvas)
-    let panelRadius = theme.GetMetric("panel-radius", 10.0)
     let dark = ColorLuminance(fg) > ColorLuminance(canvas)
     let alpha = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? 0.0 : GlassAlpha(canvas, muted)
-    let glassBg = canvas.WithAlpha(alpha)
-    let highlight = Color.White.WithAlpha(dark ? 0.1 : 0.6)
-    let hairline = Color.Black.WithAlpha(dark ? 0.55 : 0.14)
+    let glassBg = canvas.WithOpacity(alpha)
+    let highlight = Color.White.WithOpacity(dark ? 0.1 : 0.6)
+    let hairline = Color.Black.WithOpacity(dark ? 0.55 : 0.14)
     let result = Theme{
       BasedOn: theme,
       BackgroundColor: glassBg,
-      Transparent: true,
-      FrameTheme: dark ? SystemTheme.Dark : SystemTheme.Light,
-      Backdrop: WindowBackdrop.Blur,
-      BackdropFallbackColor: canvas.WithAlpha(1.0),
-      WindowsBackdrop: WindowsBackdropOptions{ Material: WindowsBackdropMaterial.MicaAlt },
-      MacOSBackdrop: MacOSBackdropOptions{ Material: MacOSBackdropMaterial.Sidebar },
-      WaylandBackdrop: WaylandBackdropOptions{ CornerRadius: panelRadius },
+      Backdrop: OperatingSystem.IsWindows() ? WindowBackdrop.Mica : WindowBackdrop.Blurred,
+      BackdropFallbackColor: canvas.WithOpacity(1.0),
     }
     result.SetColor("glass", glassBg)
-    result.SetColor("overlay", overlay.WithAlpha(0.88))
+    result.SetColor("overlay", overlay.WithOpacity(0.88))
     result.SetColor("highlight", highlight)
     result.SetColor("hairline", hairline)
     result.SetClass("overlay", Style{
-      BackgroundColor: overlay.WithAlpha(0.88),
+      BackgroundColor: overlay.WithOpacity(0.88),
       BackdropBlur: theme.GetMetric("overlay-blur", 24.0),
     })
     if let darkVariant = theme.Dark {
@@ -245,7 +240,7 @@ public shared partial class Themes {
   internal func BuildFromSpec(s PaletteSpec) Theme {
     let zero = Color{}
     let stroke = s.UseSubtleControlStroke ? s.Border : s.InputBorder
-    let scrollThumbColor = s.Scrollbar == zero ? s.MutedText.WithAlpha(0.5) : s.Scrollbar
+    let scrollThumbColor = s.Scrollbar == zero ? s.MutedText.WithOpacity(0.5) : s.Scrollbar
     let scrollHoverColor = s.Scrollbar == zero ? s.Accent : s.Scrollbar
     let scrollbar = Goo.Scrollbar{
       Thickness: s.ScrollbarThickness,
@@ -253,8 +248,8 @@ public shared partial class Themes {
       HitThickness: 12.0,
       Inset: 2.0,
       MinThumbLength: 24.0,
-      HideDelayMs: 1000.0,
-      FadeMs: 250.0,
+      HideDelay: TimeSpan.FromMilliseconds(1000.0),
+      FadeDuration: TimeSpan.FromMilliseconds(250.0),
       ReserveSpace: false,
       TrackColor: Color.Transparent,
       ThumbColor: scrollThumbColor,
@@ -283,7 +278,7 @@ public shared partial class Themes {
       ActiveStyle: Style{ BackgroundColor: s.Pressed },
       FocusStyle: focusStyle,
       DisabledStyle: Style{ BackgroundColor: s.Panel, Color: s.DisabledText },
-      TransitionMs: s.TransitionMs,
+      TransitionDuration: TimeSpan.FromMilliseconds(s.TransitionMs),
       TransitionEasing: Easing.EaseOut,
     }
     if let cs = s.ControlShadows {
@@ -296,7 +291,7 @@ public shared partial class Themes {
       BackgroundColor: s.Field,
       Color: s.Text,
       PlaceholderColor: s.Placeholder == zero ? s.MutedText : s.Placeholder,
-      SelectionColor: s.Accent.WithAlpha(0.28),
+      SelectionColor: s.Accent.WithOpacity(0.28),
       CaretColor: s.Accent,
       BorderWidth: s.BorderWidth,
       BorderColor: stroke,
@@ -305,7 +300,7 @@ public shared partial class Themes {
       HoverStyle: Style{ BorderColor: s.StrongBorder },
       FocusStyle: focusStyle,
       DisabledStyle: Style{ BackgroundColor: s.Sunken, Color: s.DisabledText, BorderColor: s.InputBorder },
-      TransitionMs: s.TransitionMs,
+      TransitionDuration: TimeSpan.FromMilliseconds(s.TransitionMs),
       TransitionEasing: Easing.EaseOut,
     }
     if let fs = s.FieldShadows {
@@ -316,10 +311,10 @@ public shared partial class Themes {
       BackgroundColor: s.Field,
       Color: s.Text,
       PlaceholderColor: s.Placeholder == zero ? s.MutedText : s.Placeholder,
-      SelectionColor: s.Accent.WithAlpha(0.28),
+      SelectionColor: s.Accent.WithOpacity(0.28),
       CaretColor: s.Accent,
       LineNumberColor: s.FaintText,
-      CurrentLineColor: s.Hover.WithAlpha(0.4),
+      CurrentLineColor: s.Hover.WithOpacity(0.4),
       BorderWidth: s.BorderWidth,
       BorderColor: stroke,
       BorderRadius: s.ControlRadius,
@@ -335,10 +330,9 @@ public shared partial class Themes {
       FontWeight: s.FontWeight,
       LineHeight: s.LineHeight,
       PlaceholderColor: s.Placeholder == zero ? s.MutedText : s.Placeholder,
-      SelectionColor: s.Accent.WithAlpha(0.28),
+      SelectionColor: s.Accent.WithOpacity(0.28),
       CaretColor: s.Accent,
       Scrollbar: scrollbar,
-      FrameTheme: s.Dark ? SystemTheme.Dark : SystemTheme.Light,
       Fonts: BundledFonts(),
       Button: buttonStyle,
       TextEntry: entryStyle,
