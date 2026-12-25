@@ -14,10 +14,8 @@ public shared partial class Themes {
       let theme = Theme{
         BasedOn: baseTheme,
         BackgroundColor: Color.Transparent,
-        Transparent: true,
-        Backdrop: WindowBackdrop.Blur,
-        BackdropFallbackColor: spec.Canvas.WithAlpha(1.0),
-        WindowsBackdrop: WindowsBackdropOptions{ Material: WindowsBackdropMaterial.Mica },
+        Backdrop: WindowBackdrop.Mica,
+        BackdropFallbackColor: spec.Canvas.WithOpacity(1.0),
       }
       theme.SetColor("glass", Color.Transparent)
       theme.HighContrast = WithHighContrast(baseTheme)
@@ -90,10 +88,8 @@ public shared partial class Themes {
       let theme = Theme{
         BasedOn: baseTheme,
         BackgroundColor: Color.Transparent,
-        Transparent: true,
-        Backdrop: WindowBackdrop.Blur,
-        BackdropFallbackColor: spec.Canvas.WithAlpha(1.0),
-        MacOSBackdrop: MacOSBackdropOptions{ Material: MacOSBackdropMaterial.Sidebar },
+        Backdrop: WindowBackdrop.Blurred,
+        BackdropFallbackColor: spec.Canvas.WithOpacity(1.0),
       }
       theme.SetColor("glass", Color.Transparent)
       theme.HighContrast = WithHighContrast(baseTheme)

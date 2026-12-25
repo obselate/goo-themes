@@ -17,7 +17,7 @@ public sealed class CSharpInteropTests
         Assert.Equal(18.0, theme.GetMetric("heading-font-size"));
 
         Theme glass = Themes.WithGlass(Themes.Nordic);
-        Assert.Equal(WindowBackdrop.Blur, glass.Backdrop);
+        Assert.Equal(OperatingSystem.IsWindows() ? WindowBackdrop.Mica : WindowBackdrop.Blurred, glass.Backdrop);
         Assert.NotNull(glass.Dark);
 
         Theme highContrast = Themes.WithHighContrast(Themes.Ink);

@@ -12,8 +12,9 @@ module FSharpInteropTests =
         Assert.Equal("Vend Sans", theme.FontFamily)
 
         let glass = Themes.WithGlass(Themes.Paper)
-        Assert.Equal(System.Nullable(WindowBackdrop.Blur), glass.Backdrop)
+        let material = if System.OperatingSystem.IsWindows() then WindowBackdrop.Mica else WindowBackdrop.Blurred
+        Assert.Equal(System.Nullable material, glass.Backdrop)
 
         let hc = Themes.WithHighContrast(Themes.Cyber)
-        Assert.Equal(1.0, hc.GetMetric("high-contrast"))
+        Assert.Equal(1.0, hc.GetMetric("high-contrast").Value)
         Assert.NotNull(hc.Dark)
