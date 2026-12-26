@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Goo.Themes.QuickStart/Goo.Themes.QuickStart.gsproj" Type="9A19103F-16F7-4668-BE54-9A1E7A4F7556" />
+    <Project Path="samples/Goo.Themes.Showcase/Goo.Themes.Showcase.gsproj" Type="9A19103F-16F7-4668-BE54-9A1E7A4F7556" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Goo.Themes.Tests/Goo.Themes.Tests.gsproj" Type="9A19103F-16F7-4668-BE54-9A1E7A4F7556" />

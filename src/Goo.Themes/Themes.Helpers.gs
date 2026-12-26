@@ -106,10 +106,9 @@ public shared partial class Themes {
     if Object.ReferenceEquals(theme, nil) { throw ArgumentNullException("theme") }
     let canvas = theme.BackgroundColor ?? theme.GetColor("canvas", Color.Hex(0xF3F3F1))
     let fg = theme.Color ?? theme.GetColor("text", Color.Hex(0x17181C))
-    let muted = theme.GetColor("muted-text", fg)
     let overlay = theme.GetColor("overlay", canvas)
     let dark = ColorLuminance(fg) > ColorLuminance(canvas)
-    let alpha = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? 0.0 : GlassAlpha(canvas, muted)
+    let alpha = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? 0.0 : GlassAlpha(canvas, fg)
     let glassBg = canvas.WithOpacity(alpha)
     let highlight = Color.White.WithOpacity(dark ? 0.1 : 0.6)
     let hairline = Color.Black.WithOpacity(dark ? 0.55 : 0.14)
@@ -543,8 +542,8 @@ public shared partial class Themes {
     return target
   }
 
-  internal func GlassAlpha(tint Color, mutedText Color) float64 {
-    let text = ColorLuminance(mutedText)
+  internal func GlassAlpha(tint Color, textColor Color) float64 {
+    let text = ColorLuminance(textColor)
     let tr = float64(tint.R) / 255.0
     let tg = float64(tint.G) / 255.0
     let tb = float64(tint.B) / 255.0

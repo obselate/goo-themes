@@ -52,7 +52,7 @@ jobs:
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: Restore
-        run: dotnet restore Goo.Themes.slnx
+        run: dotnet restore Goo.Themes.slnx --no-http-cache
       - name: Build
         run: dotnet build Goo.Themes.slnx -c Release --no-restore
       - name: Test

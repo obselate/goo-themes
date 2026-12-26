@@ -158,6 +158,19 @@ public open class ThemeCatalogTests {
     Assert.Equal(material, Themes.FluentMica.Backdrop)
     Assert.NotNull(glass.HighContrast)
     Assert.Null(glass.GetMetric("row-inset"))
+
+    let allPresets = []Func[Theme]{
+      () -> Themes.Default, () -> Themes.Bone, () -> Themes.Ink, () -> Themes.GitHubDark,
+      () -> Themes.Fluent, () -> Themes.FluentLight, () -> Themes.FluentDark,
+      () -> Themes.Native, () -> Themes.Paper, () -> Themes.Nordic, () -> Themes.Cyber, () -> Themes.Emerald,
+    }
+    for factory in allPresets {
+      let themed = Themes.WithGlass(factory())
+      Assert.True(themed.BackgroundColor!!.A < uint8(255), "WithGlass must keep background translucent.")
+      if let dark = themed.Dark {
+        Assert.True(dark.BackgroundColor!!.A < uint8(255), "WithGlass dark variant must keep background translucent.")
+      }
+    }
   }
 
   @Fact
