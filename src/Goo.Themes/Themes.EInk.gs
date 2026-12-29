@@ -39,8 +39,8 @@ public shared partial class Themes {
         }
         let theme = BuildFromSpec(s)
         let card = theme.Classes["card"]
-        card.BackgroundImageSource = dark ? lightGrain.Value: darkGrain.Value
-        card.BackgroundImageFit = ContentFit.Cover
+        card.BackgroundImageSource = grain.Value
+        card.BackgroundImageFit = ContentFit.None
         theme.Button!!.HoverStyle!!.BorderStyle = BorderStyle.Dotted
         theme.Button!!.ActiveStyle!!.Color = paper
         theme.Classes["primary"].ActiveStyle!!.Color = ink
@@ -57,6 +57,5 @@ public shared partial class Themes {
         return theme
     }
 
-    private let lightGrain Lazy[ImageSource] = Lazy[ImageSource](() -> pattern(Color.White, 3))
-    private let darkGrain Lazy[ImageSource] = Lazy[ImageSource](() -> pattern(Color.Black, 3))
+    private let grain Lazy[ImageSource] = Lazy[ImageSource](() -> pattern(dots: true))
 }

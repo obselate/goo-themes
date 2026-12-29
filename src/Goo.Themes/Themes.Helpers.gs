@@ -98,21 +98,26 @@ internal data struct PaletteSpec {
 
 /// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
-    private func pattern(ink Color, stride int32) ImageSource {
-        let size = 540
-        let pixels = [size * size * 4]uint8
-        let alpha = stride == 1 ? uint8(15): uint8(24)
-        let value = ink == Color.White ? alpha: uint8(0)
-        for y in 0 ... size / 3 {
-            for x in 0 ... size / stride {
-                let i = (y * 3 * size + x * stride) * 4
-                pixels[i] = value
-                pixels[i + 1] = value
-                pixels[i + 2] = value
+    private func pattern(dots bool) ImageSource {
+        // Goo clips intrinsic-size backgrounds without tiling. Share one texture per pattern across both modes.
+        let width = 2560
+        let height = 1440
+        let pixels = [width * height * 4]uint8
+        let stride = dots ? 3: 1
+        let alpha = dots ? uint8(48): uint8(15)
+        let gray = dots ? uint8(24): uint8(0)
+        for y in 0 ... height / 3 {
+            var x = 0
+            while x < width {
+                let i = (y * 3 * width + x) * 4
+                pixels[i] = gray
+                pixels[i + 1] = gray
+                pixels[i + 2] = gray
                 pixels[i + 3] = alpha
+                x += stride
             }
         }
-        return ImageSource(size, size, pixels)
+        return ImageSource(width, height, pixels)
     }
 
     private func desktopSpec(dark bool, surface Color, border Color) PaletteSpec {
@@ -151,7 +156,7 @@ public shared partial class Themes {
         theme.Button!!.BackgroundGradient = normal
         theme.Button!!.HoverStyle!!.BackgroundGradient = shade(normal, Color.White, 0.10)
         theme.Button!!.ActiveStyle!!.BackgroundGradient = shade(normal, Color.Black, 0.12)
-        theme.Button!!.DisabledStyle = Style{Color: s.Text, Opacity: 0.55}
+        theme.Button!!.DisabledStyle = Style{Opacity: 0.55}
         for name in[]string{"outline", "ghost", "row", "link", "subtle", "danger"} {
             let flat = theme.Classes[name]
             flat.BoxShadows = []BoxShadow{}
@@ -303,6 +308,7 @@ public shared partial class Themes {
         let onAccent = glossy ? reverse: Legible(theme.GetColor("on-accent", canvas), canvas, accent, 7.0)
         let accentHover = Legible(theme.GetColor("accent-hover", accent), text, surface, 7.0)
         let accentPressed = Legible(theme.GetColor("accent-pressed", accent), text, surface, 7.0)
+        let onPressed = Contrast(onAccent, accentPressed) >= Contrast(text, accentPressed) ? onAccent: text
         let info = Legible(theme.GetColor("info", baseAccent), text, surface, 7.0)
         let success = Legible(theme.GetColor("success", Color.Hex(0x21703F)), text, surface, 7.0)
         let warning = Legible(theme.GetColor("warning", Color.Hex(0x8A5A00)), text, surface, 7.0)
@@ -359,7 +365,7 @@ public shared partial class Themes {
                 BorderColor: accent,
                 Color: onAccent,
                 HoverStyle: Style{BackgroundColor: accentHover},
-                ActiveStyle: Style{BackgroundColor: accentPressed, Color: onAccent},
+                ActiveStyle: Style{BackgroundColor: accentPressed, Color: onPressed},
             }
         )
         result.SetClass(
@@ -381,12 +387,19 @@ public shared partial class Themes {
                     BackgroundColor: accent,
                     Color: onAccent,
                     HoverStyle: Style{BackgroundColor: accentHover},
-                    ActiveStyle: Style{BackgroundColor: accentPressed, Color: onAccent}
+                    ActiveStyle: Style{BackgroundColor: accentPressed, Color: onPressed}
                 }
             )
             if let button = result.Button {
                 clearGradient(button)
-                button.DisabledStyle!!.Opacity = 1.0
+                button.DisabledStyle = Style{
+                    BackgroundColor: field,
+                    Color: text,
+                    BorderColor: text,
+                    BorderStyle: BorderStyle.Dashed,
+                    BoxShadows: []BoxShadow{},
+                    Opacity: 1.0,
+                }
             }
             for name in[]string{"primary", "selected", "danger"} {
                 clearGradient(result.Classes[name])

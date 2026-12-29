@@ -11,6 +11,18 @@ internal sealed class TestEmbeddedHost : EmbeddedWindowHost {
     protected override func RequestFrame() { }
 }
 
+internal sealed class RenderCell : Cell {
+    private let theme Theme
+    private let content Func[Blob]
+
+    internal init(theme Theme, content Func[Blob]) {
+        this.theme = theme
+        this.content = content
+    }
+
+    protected override func Build() Blob -> Theme.Scope(theme, content)
+}
+
 internal data struct ProbeResult(Root Theme?, Scoped Theme?) { }
 
 internal sealed class ThemeProbeCell : Cell {
@@ -289,6 +301,50 @@ public open class ThemeCatalogTests {
         }
     }
 
+    /// Checks E-Ink inversion while the primary button is held down.
+    @Fact
+    public func PressedEInkLabelKeepsHighContrast() {
+        assertButtonContrast(Themes.EInk, "primary", disabled: false)
+    }
+
+    /// Checks the disabled state after glossy fills are removed.
+    @Fact
+    public func DisabledGlossyLabelsKeepHighContrast() {
+        for theme in[]Theme{Themes.Aqua, Themes.Aero} {
+            for name in[]string{"primary", "danger", "selected"} {
+                assertButtonContrast(theme, name, disabled: true)
+            }
+        }
+    }
+
+    /// Verifies that widening a card preserves texture spacing and coverage.
+    @Fact
+    public func CardTexturesKeepTheirSpacingWhenResized() {
+        for theme in[]Theme{Themes.Aqua, Themes.EInk} {
+            let cell = RenderCell(
+                theme,
+                () -> Column{
+                    Gap: 0.0,
+                    Container{Class: "card", Width: 180.0, Height: 72.0},
+                    Container{Class: "card", Width: 900.0, Height: 72.0},
+                }
+            )
+            using let host = HeadlessWindowHost(cell, 900, 144, 1.0)
+            let frame = host.Capture()
+            let first = pixel(frame, 24, 24)
+            var patterned = false
+            for y in 24 ... 36 {
+                for x in 24 ... 36 {
+                    let sample = pixel(frame, x, y)
+                    patterned = patterned || sample != first
+                    Assert.Equal(sample, pixel(frame, x, y + 72))
+                    Assert.Equal(sample, pixel(frame, x + 720, y + 72))
+                }
+            }
+            Assert.True(patterned, "Card background has no texture.")
+        }
+    }
+
     /// Requires both modifiers to reject a missing theme.
     @Fact
     public func ModifiersThrowOnNilTheme() {
@@ -327,6 +383,52 @@ public open class ThemeCatalogTests {
             window.Attach(host)
             host.RenderFrame(TimeSpan.FromSeconds(0.016))
             return ProbeResult(observedRoot, observedScoped)
+        }
+
+        private func assertButtonContrast(preset Theme, name string, disabled bool) {
+            let light = preset.HighContrast ?? throw InvalidOperationException()
+            let dark = light.Dark ?? throw InvalidOperationException()
+            for theme in[]Theme{light, dark} {
+                let cell = RenderCell(
+                    theme,
+                    () -> Button{
+                        Class: name,
+                        Disabled: disabled,
+                        Width: 120.0,
+                        Height: 44.0,
+                        OnClick: () -> { },
+                        Text{Content: "Apply", FontSize: 18.0, FontWeight: 700},
+                    }
+                )
+                using let host = HeadlessWindowHost(cell, 120, 44, 1.0)
+                if !disabled {
+                    host.Input.PointerPress(
+                        1,
+                        PointerDevice.Mouse,
+                        60.0,
+                        22.0,
+                        PointerButton.Primary,
+                        default(KeyModifiers),
+                        float32(1)
+                    )
+                    host.RenderFrame()
+                }
+                let frame = host.Capture()
+                let fill = pixel(frame, 16, 22)
+                var strongest = 1.0
+                for y in 12 ... 32 {
+                    for x in 30 ... 90 {
+                        strongest = Math.Max(strongest, contrastRatio(fill, pixel(frame, x, y)))
+                    }
+                }
+                Assert.True(strongest >= 7.0, "Low contrast on $name button")
+            }
+        }
+
+        private func pixel(frame WindowCapture, x int32, y int32) Color {
+            let i = y * frame.RowBytes + x * 4
+            let p = frame.Pixels
+            return Color.Rgba(int32(p[i]), int32(p[i + 1]), int32(p[i + 2]), int32(p[i + 3]))
         }
 
         private func linearChannel(byteVal uint8) float64 {

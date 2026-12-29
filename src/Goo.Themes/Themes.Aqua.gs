@@ -40,7 +40,7 @@ public shared partial class Themes {
         let theme = BuildFromSpec(s)
         for name in[]string{"card", "panel"} {
             theme.Classes[name].BackgroundImageSource = pinstripes.Value
-            theme.Classes[name].BackgroundImageFit = ContentFit.Cover
+            theme.Classes[name].BackgroundImageFit = ContentFit.None
         }
         let pearl = LinearGradient(
             []GradientStop{
@@ -87,5 +87,5 @@ public shared partial class Themes {
         return theme
     }
 
-    private let pinstripes Lazy[ImageSource] = Lazy[ImageSource](() -> pattern(Color.Black, 1))
+    private let pinstripes Lazy[ImageSource] = Lazy[ImageSource](() -> pattern(dots: false))
 }
