@@ -13,7 +13,9 @@ import System.Text
 import System.Xml.Linq
 import Xunit
 
+/// Checks the published assembly and its API documentation.
 public open class PublicApiContractTests {
+  /// Verifies that only the static Themes class is exported.
   @Fact
   public func AssemblyHasSingleNamespaceStaticThemesZeroProgramTypesAndZeroPublicFields() {
     let assembly = typeof(Themes).Assembly
@@ -33,6 +35,7 @@ public open class PublicApiContractTests {
     }
   }
 
+  /// Requires a summary for every public API member.
   @Fact
   public func XmlDocumentationCoversAllPublicTypesPropertiesAndMethods() {
     let dllPath = typeof(Themes).Assembly.Location
@@ -51,7 +54,7 @@ public open class PublicApiContractTests {
     let missing = List[string]()
     let flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly
     for type in typeof(Themes).Assembly.GetExportedTypes().OrderBy(t -> t.FullName, StringComparer.Ordinal) {
-      let typeId = "T:" + type.FullName!!
+      let typeId = "T:${type.FullName}"
       if !summaries.Contains(typeId) { missing.Add(typeId) }
       for propInfo in type.GetProperties(flags) {
         let propId = "P:${type.FullName}.${propInfo.Name}"
@@ -59,7 +62,7 @@ public open class PublicApiContractTests {
       }
       for methodInfo in type.GetMethods(flags) {
         if methodInfo.IsSpecialName { continue }
-        let paramTypes = methodInfo.GetParameters().Select(p -> p.ParameterType.FullName!!).ToArray()
+        let paramTypes = methodInfo.GetParameters().Select(p -> p.ParameterType.FullName).ToArray()
         let methodId = if paramTypes.Length == 0 {
           "M:${type.FullName}.${methodInfo.Name}"
         } else {
@@ -71,6 +74,7 @@ public open class PublicApiContractTests {
     Assert.Empty(missing)
   }
 
+  /// Compares the public signatures of both target frameworks.
   @Fact
   public func MultiTargetMetadataMatchesAcrossNet10AndNet11() {
     let repoRoot = findRepoRoot()
@@ -84,6 +88,7 @@ public open class PublicApiContractTests {
     Assert.Equal(describeMetadataSurface(net10), describeMetadataSurface(net11))
   }
 
+  /// Detects changes to the approved public API.
   @Fact
   public func PublicApiMatchesApprovedBaseline() {
     let actual = String.Join('\n', describeMetadataSurface(typeof(Themes).Assembly.Location)) + "\n"

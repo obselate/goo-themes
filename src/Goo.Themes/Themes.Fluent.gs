@@ -2,6 +2,7 @@ package Goo.Themes
 
 import Goo
 
+/// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
   internal func FluentLightSpec() PaletteSpec -> BoneSpec() with{
     Canvas = Color.Parse("#f3f3f3"),

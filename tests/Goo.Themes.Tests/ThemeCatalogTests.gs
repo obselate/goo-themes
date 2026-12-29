@@ -38,7 +38,9 @@ internal sealed class ThemeProbeCell : Cell {
   }
 }
 
+/// Checks preset contracts, theme resolution and modifiers.
 public open class ThemeCatalogTests {
+  /// Verifies that each preset provides independent styles, fonts and tokens.
   @Fact
   public func AllPresetsExposeIndependentMutableThemesBundledFontsAndAlignedTokens() {
     let presets = []Func[Theme]{
@@ -110,6 +112,7 @@ public open class ThemeCatalogTests {
     }
   }
 
+  /// Checks light and dark resolution and scoped overrides in an embedded window.
   @Fact
   public func AdaptiveThemesResolveLightAndDarkVariantsAndScopedOverridesOnEmbeddedHost() {
     let adaptive = []Func[Theme]{
@@ -123,11 +126,9 @@ public open class ThemeCatalogTests {
       let darkTheme = readResolvedTheme(factory(), ThemeMode.Dark, nil).Root
       Assert.NotNull(lightTheme)
       Assert.NotNull(darkTheme)
-      Assert.NotEqual(lightTheme!!.GetColor("canvas"), darkTheme!!.GetColor("canvas"))
-      Assert.True(
-        relativeLuminance(lightTheme!!.GetColor("canvas")!!) > relativeLuminance(darkTheme!!.GetColor("canvas")!!),
-        "Light canvas must be brighter than dark canvas."
-      )
+      let light = Assert.NotNull(lightTheme!!.GetColor("canvas"))
+      let dark = Assert.NotNull(darkTheme!!.GetColor("canvas"))
+      Assert.True(relativeLuminance(light) > relativeLuminance(dark), "Light canvas must be brighter than dark canvas.")
     }
 
     let scopedResult = readResolvedTheme(Themes.Default, ThemeMode.Light, Themes.Fluent)
@@ -137,6 +138,7 @@ public open class ThemeCatalogTests {
     Assert.Equal(Themes.Fluent.GetColor("accent"), scopedResult.Scoped!!.GetColor("accent"))
   }
 
+  /// Checks glass translucency, platform backdrops and theme variants.
   @Fact
   public func WithGlassConfiguresBackdropAndPreservesDarkAndHighContrastVariants() {
     let material = OperatingSystem.IsWindows() ? WindowBackdrop.Mica : WindowBackdrop.Blurred
@@ -165,15 +167,16 @@ public open class ThemeCatalogTests {
     }
   }
 
+  /// Verifies minimum contrast ratios and dark mode resolution.
   @Fact
   public func WithHighContrastBoostsLegibilityAndPreservesDarkVariant() {
     let hc = Themes.WithHighContrast(Themes.Default)
     Assert.Equal(1.0, hc.GetMetric("high-contrast"))
     Assert.True(hc.GetMetric("border-width") >= 2.0)
-    let surface = hc.GetColor("canvas")!!
-    let accent = hc.GetColor("accent")!!
-    let onAccent = hc.GetColor("on-accent")!!
-    let focus = hc.GetColor("focus")!!
+    let surface = Assert.NotNull(hc.GetColor("canvas"))
+    let accent = Assert.NotNull(hc.GetColor("accent"))
+    let onAccent = Assert.NotNull(hc.GetColor("on-accent"))
+    let focus = Assert.NotNull(hc.GetColor("focus"))
     Assert.True(contrastRatio(accent, surface) >= 7.0, "High-contrast accent ratio must be >= 7:1")
     Assert.True(contrastRatio(onAccent, accent) >= 7.0, "High-contrast on-accent ratio must be >= 7:1")
     Assert.True(contrastRatio(focus, surface) >= 3.0, "High-contrast focus ratio must be >= 3:1")
@@ -186,6 +189,7 @@ public open class ThemeCatalogTests {
     Assert.NotEqual(hc.GetColor("canvas"), darkResolved!!.GetColor("canvas"))
   }
 
+  /// Requires both modifiers to reject a missing theme.
   @Fact
   public func ModifiersThrowOnNilTheme() {
     Assert.Throws[ArgumentNullException](() -> { let _ = Themes.WithGlass(default(Theme)) })

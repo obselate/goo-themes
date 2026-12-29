@@ -187,7 +187,7 @@ internal sealed class ShowcaseApp : Cell {
       let idx = i
       let isSelected = idx == activeIndex
       let sample = entry.Factory()
-      let preview = (dark && sample.Dark != nil) ? sample.Dark!! : sample
+      let preview = dark ? (sample.Dark ?? sample) : sample
       let swatchColor = preview.GetColor("accent", Color.Transparent)
       let borderColor = preview.GetColor("border", Color.Transparent)
       let rowBtn = Button{

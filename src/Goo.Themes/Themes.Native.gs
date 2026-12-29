@@ -3,6 +3,7 @@ package Goo.Themes
 import Goo
 import System
 
+/// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
   private func buildNativeVariant(dark bool) Theme {
     if OperatingSystem.IsWindows() {

@@ -2,6 +2,7 @@ package Goo.Themes
 
 import Goo
 
+/// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
   /// GitHub Dark palette with rounded controls and high-legibility accents.
   public prop GitHubDark Theme {

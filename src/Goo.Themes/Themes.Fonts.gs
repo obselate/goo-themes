@@ -4,6 +4,7 @@ import Goo
 import System
 import System.IO
 
+/// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
   private let fontGate object = Object()
   private var cachedBundledFonts []?FontSource

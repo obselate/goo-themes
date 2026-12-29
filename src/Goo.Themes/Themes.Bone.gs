@@ -2,6 +2,7 @@ package Goo.Themes
 
 import Goo
 
+/// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
   internal func BoneSpec() PaletteSpec -> InkSpec() with{
     Dark = false,
