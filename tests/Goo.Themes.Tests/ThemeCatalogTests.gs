@@ -58,6 +58,11 @@ public open class ThemeCatalogTests {
             () -> Themes.FluentLight,
             () -> Themes.FluentDark,
             () -> Themes.Native,
+            () -> Themes.Tactile,
+            () -> Themes.Minimal,
+            () -> Themes.EInk,
+            () -> Themes.Aqua,
+            () -> Themes.Aero,
         }
         let requiredColors = []string{
             "canvas",
@@ -178,6 +183,11 @@ public open class ThemeCatalogTests {
             () -> Themes.Fluent,
             () -> Themes.FluentMica,
             () -> Themes.Native,
+            () -> Themes.Tactile,
+            () -> Themes.Minimal,
+            () -> Themes.EInk,
+            () -> Themes.Aqua,
+            () -> Themes.Aero,
         }
         for factory in adaptive {
             let lightTheme = readResolvedTheme(factory(), ThemeMode.Light, nil).Root
@@ -223,6 +233,11 @@ public open class ThemeCatalogTests {
             () -> Themes.FluentLight,
             () -> Themes.FluentDark,
             () -> Themes.Native,
+            () -> Themes.Tactile,
+            () -> Themes.Minimal,
+            () -> Themes.EInk,
+            () -> Themes.Aqua,
+            () -> Themes.Aero,
         }
         for factory in allPresets {
             let themed = Themes.WithGlass(factory())
@@ -256,6 +271,20 @@ public open class ThemeCatalogTests {
         Assert.NotNull(darkResolved)
         Assert.Equal(1.0, darkResolved!!.GetMetric("high-contrast"))
         Assert.NotEqual(hc.GetColor("canvas"), darkResolved!!.GetColor("canvas"))
+    }
+
+    /// Checks contrasting action labels in both color modes after removing glossy fills.
+    @Fact
+    public func GlossyThemesKeepHighContrastActionLabelsReadable() {
+        for theme in[]Theme{Themes.Aqua, Themes.Aero} {
+            let contrast = theme.HighContrast ?? throw InvalidOperationException()
+            let dark = contrast.Dark ?? throw InvalidOperationException()
+            for variant in[]Theme{contrast, dark} {
+                let fill = Assert.NotNull(variant.GetColor("accent"))
+                let label = Assert.NotNull(variant.GetColor("on-accent"))
+                Assert.True(contrastRatio(fill, label) >= 7.0)
+            }
+        }
     }
 
     /// Requires both modifiers to reject a missing theme.

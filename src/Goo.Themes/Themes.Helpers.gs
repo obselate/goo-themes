@@ -98,6 +98,141 @@ internal data struct PaletteSpec {
 
 /// Built-in cascading Goo themes and theme modifiers.
 public shared partial class Themes {
+    private func pattern(ink Color, stride int32) ImageSource {
+        let size = 540
+        let pixels = [size * size * 4]uint8
+        let alpha = stride == 1 ? uint8(15): uint8(24)
+        let value = ink == Color.White ? alpha: uint8(0)
+        for y in 0 ... size / 3 {
+            for x in 0 ... size / stride {
+                let i = (y * 3 * size + x * stride) * 4
+                pixels[i] = value
+                pixels[i + 1] = value
+                pixels[i + 2] = value
+                pixels[i + 3] = alpha
+            }
+        }
+        return ImageSource(size, size, pixels)
+    }
+
+    private func desktopSpec(dark bool, surface Color, border Color) PaletteSpec {
+        let ink = dark ? Color.Hex(0xf1f7ff): Color.Hex(0x111522)
+        let quiet = dark ? Color.Hex(0xcfdeee): Color.Hex(0x485566)
+        let field = dark ? Color.Hex(0x202831): Color.White
+        return (dark ? InkSpec(): BoneSpec()) with{
+            Canvas = surface,
+            Panel = surface,
+            Overlay = surface,
+            Field = field,
+            Sunken = Mix(surface, ink, 0.08),
+            Border = border,
+            InputBorder = border,
+            StrongBorder = quiet,
+            Text = ink,
+            MutedText = quiet,
+            Placeholder = quiet,
+            SubtleText = quiet,
+            OnAccent = ink,
+            Focus = dark ? Color.Hex(0x80e3ff): Color.Hex(0x0057bc),
+            TransitionMs = 155.0,
+            AccentSelectedClass = true,
+        }
+    }
+
+    private func glossyButtons(theme Theme, s PaletteSpec, normal Gradient, accent Gradient, rim Color) {
+        theme.CaretColor = s.Focus
+        theme.TextEntry!!.CaretColor = s.Focus
+        theme.TextEditor!!.CaretColor = s.Focus
+        theme.TextEntry!!.BorderRadius = 2.0
+        theme.TextEntry!!.BorderColor = s.InputBorder
+        theme.TextEditor!!.BorderRadius = 2.0
+        theme.TextEditor!!.BorderColor = s.InputBorder
+        theme.TextEditor!!.BoxShadows = s.FieldShadows
+        theme.Button!!.BackgroundGradient = normal
+        theme.Button!!.HoverStyle!!.BackgroundGradient = shade(normal, Color.White, 0.10)
+        theme.Button!!.ActiveStyle!!.BackgroundGradient = shade(normal, Color.Black, 0.12)
+        theme.Button!!.DisabledStyle = Style{Color: s.Text, Opacity: 0.55}
+        for name in[]string{"outline", "ghost", "row", "link", "subtle", "danger"} {
+            let flat = theme.Classes[name]
+            flat.BoxShadows = []BoxShadow{}
+            let hover = flat.HoverStyle ?? Style{BackgroundColor: s.Hover}
+            hover.BoxShadows = []BoxShadow{}
+            flat.HoverStyle = hover
+            flat.ActiveStyle ??= Style{BackgroundColor: s.Pressed}
+            clearGradient(flat)
+        }
+        theme.Classes["danger"].Color = Color.White
+        for name in[]string{"primary", "selected"} {
+            let style = theme.Classes[name]
+            style.BackgroundGradient = accent
+            style.BorderColor = rim
+            style.HoverStyle = Style{BackgroundGradient: shade(accent, Color.White, 0.10)}
+            style.ActiveStyle = Style{BackgroundGradient: shade(accent, Color.Black, 0.12)}
+        }
+    }
+
+    private func clearGradient(style Style) {
+        // A fill color alone leaves the inherited button gradient on top.
+        style.BackgroundGradient = nil
+        style.HoverStyle ??= Style{}
+        style.ActiveStyle ??= Style{}
+        style.HoverStyle!!.BackgroundGradient = nil
+        style.ActiveStyle!!.BackgroundGradient = nil
+    }
+
+    private func shade(gradient Gradient, color Color, amount float64) Gradient {
+        let stops = [gradient.Stops.Count]GradientStop
+        for i in 0 ... stops.Length {
+            let stop = gradient.Stops[i]
+            stops[i] = GradientStop(stop.Offset, Mix(stop.Color, color, amount))
+        }
+        return LinearGradient(stops)
+    }
+
+    private func adaptive(light Theme, dark Theme) Theme {
+        light.Dark = dark
+        let contrast = WithHighContrast(light)
+        light.HighContrast = contrast
+        dark.HighContrast = contrast.Dark
+        return light
+    }
+
+    private func pressMotion(theme Theme, transform Transform, milliseconds float64) {
+        theme.Button!!.Transform = Transform.Identity
+        theme.Button!!.TransitionProperties = []TransitionProperty{TransitionProperty.All}
+        theme.Button!!.ActiveStyle!!.Transform = transform
+        theme.Button!!.ActiveStyle!!.TransitionDuration = TimeSpan.FromMilliseconds(milliseconds)
+    }
+
+    private func neutralSpec(dark bool, surface Color, ink Color, muted Color, border Color) PaletteSpec ->
+    (dark ? InkSpec(): BoneSpec()) with{
+        Canvas = surface,
+        Panel = surface,
+        Overlay = surface,
+        Border = border,
+        InputBorder = border,
+        StrongBorder = muted,
+        Text = ink,
+        MutedText = muted,
+        Placeholder = muted,
+        SubtleText = muted,
+        FaintText = muted,
+        DisabledText = Mix(ink, surface, 0.48),
+        Accent = ink,
+        AccentHover = Mix(ink, surface, 0.1),
+        AccentPressed = Mix(ink, surface, 0.18),
+        OnAccent = surface,
+        DangerFill = dark ? Color.Hex(0xff9487): Color.Hex(0xb8322a),
+        DangerHover = dark ? Color.Hex(0xffb1a6): Color.Hex(0xa62a22),
+        Focus = ink,
+        Link = ink,
+        FontSize = 15.0,
+        HeadingFontSize = 23.0,
+        LineHeight = 1.3,
+        ControlShadows = []BoxShadow{},
+        FieldShadows = []BoxShadow{},
+    }
+
     /// Returns a glass variant of a theme over the native window material: Mica on Windows and blur on other systems.
     /// The material follows Window.ThemeMode, so set it when the theme has only a dark or only a light variant.
     /// @param theme The source theme to adapt.
@@ -162,7 +297,10 @@ public shared partial class Themes {
         }
         let baseAccent = theme.GetColor("accent", Color.Hex(0x2F67E0))
         let accent = Legible(baseAccent, text, surface, 7.0)
-        let onAccent = Legible(theme.GetColor("on-accent", canvas), canvas, accent, 7.0)
+        let parent = theme.BasedOn as Theme
+        let glossy = theme.Button?.BackgroundGradient != nil || parent?.Button?.BackgroundGradient != nil
+        let reverse = ColorLuminance(accent) < 0.18 ? Color.White: Color.Black
+        let onAccent = glossy ? reverse: Legible(theme.GetColor("on-accent", canvas), canvas, accent, 7.0)
         let accentHover = Legible(theme.GetColor("accent-hover", accent), text, surface, 7.0)
         let accentPressed = Legible(theme.GetColor("accent-pressed", accent), text, surface, 7.0)
         let info = Legible(theme.GetColor("info", baseAccent), text, surface, 7.0)
@@ -221,7 +359,7 @@ public shared partial class Themes {
                 BorderColor: accent,
                 Color: onAccent,
                 HoverStyle: Style{BackgroundColor: accentHover},
-                ActiveStyle: Style{BackgroundColor: accentPressed},
+                ActiveStyle: Style{BackgroundColor: accentPressed, Color: onAccent},
             }
         )
         result.SetClass(
@@ -236,6 +374,24 @@ public shared partial class Themes {
         result.SetClass("card", Style{BorderWidth: bw, BorderColor: text})
         result.SetClass("panel", Style{BorderWidth: bw, BorderColor: text})
         result.SetClass("muted", Style{Color: text})
+        if glossy {
+            result.SetClass(
+                "selected",
+                Style{
+                    BackgroundColor: accent,
+                    Color: onAccent,
+                    HoverStyle: Style{BackgroundColor: accentHover},
+                    ActiveStyle: Style{BackgroundColor: accentPressed, Color: onAccent}
+                }
+            )
+            if let button = result.Button {
+                clearGradient(button)
+                button.DisabledStyle!!.Opacity = 1.0
+            }
+            for name in[]string{"primary", "selected", "danger"} {
+                clearGradient(result.Classes[name])
+            }
+        }
         if let darkVariant = theme.Dark {
             result.Dark = WithHighContrast(darkVariant)
         }
