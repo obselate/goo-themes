@@ -112,7 +112,7 @@ jobs:
               public static Blob Build()
               {
                   Theme baseTheme = Themes.Default;
-                  Theme glass = Themes.WithGlass(Themes.Nordic);
+                  Theme glass = Themes.WithGlass(Themes.Fluent);
                   Theme hc = Themes.WithHighContrast(Themes.Ink);
                   return Theme.Scope(glass, () => new Column
                   {
@@ -147,7 +147,7 @@ jobs:
           public shared class Smoke {
             public func Build() Blob {
               let baseTheme = Themes.Default
-              let glass = Themes.WithGlass(Themes.Nordic)
+              let glass = Themes.WithGlass(Themes.Fluent)
               let hc = Themes.WithHighContrast(Themes.Ink)
               return Theme.Scope(glass, () -> Column{
                 Gap: 8.0,
