@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <GooThemesVersion>0.1.1</GooThemesVersion>
+    <GooThemesVersion>0.2.0</GooThemesVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
     <IsPackable>false</IsPackable>
