@@ -246,7 +246,7 @@ public shared partial class Themes {
         let overlay = theme.GetColor("overlay", canvas)
         let dark = ColorLuminance(fg) > ColorLuminance(canvas)
         let alpha = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? 0.0: GlassAlpha(canvas, fg)
-        let glassBg = canvas.WithOpacity(alpha)
+        let glassBg = canvas.WithOpacity(Math.Min(alpha, float64(canvas.A) / 255.0))
         let highlight = Color.White.WithOpacity(dark ? 0.1: 0.6)
         let hairline = Color.Black.WithOpacity(dark ? 0.55: 0.14)
         let result = Theme{

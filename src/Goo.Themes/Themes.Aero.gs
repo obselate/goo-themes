@@ -30,7 +30,7 @@ public shared partial class Themes {
             UseSubtleControlStroke = true,
             ControlRadius = 4.0,
             PanelRadius = 10.0,
-            OverlayBlur = 12.0,
+            OverlayBlur = 18.0,
             ControlShadows = []BoxShadow{BoxShadow{Inset: true, Spread: 1.0, Color: glare}},
             FieldShadows = []BoxShadow{
                 BoxShadow{Inset: true, OffsetY: 1.0, Blur: 1.0, Color: Color.Rgba(18, 34, 58, 18)}
@@ -39,34 +39,18 @@ public shared partial class Themes {
         let theme = BuildFromSpec(s)
         theme.Backdrop = WindowBackdrop.Blurred
         theme.BackdropFallbackColor = tint
-        let glassTint = tint.WithOpacity(dark ? 0.65: 0.70)
+        // Goo paints the tint on both the window clear and the root surface.
+        let alpha = 1.0 - Math.Sqrt(1.0 - GlassAlpha(tint, s.Text))
+        let glassTint = tint.WithOpacity(alpha)
         theme.BackgroundColor = glassTint
         theme.SetColor("glass", glassTint)
-        let reflection = LinearGradient(
-            98.0,
-            []GradientStop{
-                GradientStop(0.0, glassTint),
-                GradientStop(0.07, glassTint),
-                GradientStop(0.071, glare),
-                GradientStop(0.18, glassTint),
-                GradientStop(0.181, glare),
-                GradientStop(0.25, glassTint),
-                GradientStop(0.69, glassTint),
-                GradientStop(0.692, glare),
-                GradientStop(0.85, glassTint),
-            }
-        )
+        let wash = tint.WithOpacity(dark ? 0.20: 0.18)
         for name in[]string{"card", "overlay"} {
             let glass = theme.Classes[name]
-            glass.BackgroundColor = tint.WithOpacity(dark ? 0.78: 0.74)
-            glass.BackgroundGradient = reflection
+            glass.BackgroundColor = wash
             glass.BackdropBlur = s.OverlayBlur
-            glass.BorderColor = dark ? Color.Hex(0x243854): Color.Hex(0x387099)
-            glass.BoxShadows = []BoxShadow{
-                BoxShadow{Inset: true, Spread: 1.0, Color: glare},
-                BoxShadow{Inset: true, Blur: 10.0, Color: Color.Rgba(181, 220, 255, 110)},
-                BoxShadow{OffsetY: 4.0, Blur: 14.0, Color: Color.Rgba(0, 17, 34, 62)},
-            }
+            glass.BorderColor = dark ? Color.Rgba(180, 220, 255, 64): Color.Rgba(32, 87, 130, 88)
+            glass.BoxShadows = []BoxShadow{BoxShadow{OffsetY: 4.0, Blur: 14.0, Color: Color.Rgba(0, 17, 34, 52)}}
         }
         let silver = LinearGradient(
             []GradientStop{

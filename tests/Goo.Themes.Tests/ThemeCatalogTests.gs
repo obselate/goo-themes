@@ -240,7 +240,9 @@ public open class ThemeCatalogTests {
             () -> Themes.Aero,
         }
         for factory in allPresets {
-            let themed = Themes.WithGlass(factory())
+            let source = factory()
+            let themed = Themes.WithGlass(source)
+            Assert.True(themed.BackgroundColor!!.A <= source.BackgroundColor!!.A, "Glass must not increase opacity.")
             Assert.True(themed.BackgroundColor!!.A < uint8(255), "WithGlass must keep background translucent.")
             if let dark = themed.Dark {
                 Assert.True(
