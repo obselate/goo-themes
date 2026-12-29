@@ -429,6 +429,9 @@ internal sealed class ShowcaseApp : Cell {
         )
         header.Add(headerActions)
         main.Add(header)
+        if theme.Classes.ContainsKey("preview") {
+            main.Add(Cell.Mount[CanvasPreview]())
+        }
 
         let buttonsCard = Column{Class: "card", Width: Length.Percent(100.0), Gap: 12.0}
         buttonsCard.Add(Text{Content: "Buttons", FontSize: 15.0, FontWeight: 600})
