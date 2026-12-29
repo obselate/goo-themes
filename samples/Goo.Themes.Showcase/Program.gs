@@ -13,7 +13,6 @@ func Main() {
   scenes["all-dark"] = () -> ShowcaseApp(0, 0, true)
   scenes["inspect-default"] = () -> ShowcaseApp(ThemeCatalog.FindIndex("Default"), 1, false)
   scenes["inspect-ink"] = () -> ShowcaseApp(ThemeCatalog.FindIndex("Ink"), 1, true)
-  scenes["inspect-cyber"] = () -> ShowcaseApp(ThemeCatalog.FindIndex("Cyber"), 1, true)
   scenes["inspect-fluent"] = () -> ShowcaseApp(ThemeCatalog.FindIndex("Fluent"), 1, false)
 
   let window = Window{

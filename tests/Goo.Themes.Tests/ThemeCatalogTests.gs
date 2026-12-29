@@ -53,10 +53,6 @@ public open class ThemeCatalogTests {
       () -> Themes.FluentLight,
       () -> Themes.FluentDark,
       () -> Themes.Native,
-      () -> Themes.Paper,
-      () -> Themes.Nordic,
-      () -> Themes.Cyber,
-      () -> Themes.Emerald,
     }
     let requiredColors = []string{
       "canvas", "panel", "raised", "overlay", "field", "sunken", "hover", "pressed", "active",
@@ -121,10 +117,6 @@ public open class ThemeCatalogTests {
       () -> Themes.Fluent,
       () -> Themes.FluentMica,
       () -> Themes.Native,
-      () -> Themes.Paper,
-      () -> Themes.Nordic,
-      () -> Themes.Cyber,
-      () -> Themes.Emerald,
     }
     for factory in adaptive {
       let lightTheme = readResolvedTheme(factory(), ThemeMode.Light, nil).Root
@@ -138,11 +130,11 @@ public open class ThemeCatalogTests {
       )
     }
 
-    let scopedResult = readResolvedTheme(Themes.Default, ThemeMode.Light, Themes.Emerald)
+    let scopedResult = readResolvedTheme(Themes.Default, ThemeMode.Light, Themes.Fluent)
     Assert.NotNull(scopedResult.Root)
     Assert.NotNull(scopedResult.Scoped)
     Assert.Equal(Themes.Bone.GetColor("accent"), scopedResult.Root!!.GetColor("accent"))
-    Assert.Equal(Themes.Emerald.GetColor("accent"), scopedResult.Scoped!!.GetColor("accent"))
+    Assert.Equal(Themes.Fluent.GetColor("accent"), scopedResult.Scoped!!.GetColor("accent"))
   }
 
   @Fact
@@ -162,7 +154,7 @@ public open class ThemeCatalogTests {
     let allPresets = []Func[Theme]{
       () -> Themes.Default, () -> Themes.Bone, () -> Themes.Ink, () -> Themes.GitHubDark,
       () -> Themes.Fluent, () -> Themes.FluentLight, () -> Themes.FluentDark,
-      () -> Themes.Native, () -> Themes.Paper, () -> Themes.Nordic, () -> Themes.Cyber, () -> Themes.Emerald,
+      () -> Themes.Native,
     }
     for factory in allPresets {
       let themed = Themes.WithGlass(factory())

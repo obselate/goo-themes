@@ -6,28 +6,11 @@ import System
 
 internal sealed class QuickStartCell : Cell {
   private var dark bool = false
-  private var presetIndex int32 = 0
-
-  private func currentPresetName() string -> switch presetIndex {
-    case 0: "Default"
-    case 1: "Fluent"
-    case 2: "Paper"
-    case 3: "Nordic"
-    case 4: "Cyber"
-    default: "Emerald"
-  }
-
-  private func currentPresetTheme() Theme -> switch presetIndex {
-    case 0: Themes.Default
-    case 1: Themes.Fluent
-    case 2: Themes.Paper
-    case 3: Themes.Nordic
-    case 4: Themes.Cyber
-    default: Themes.Emerald
-  }
+  private var fluent bool = false
 
   protected override func Build() Blob {
     let window = Host
+    let name = fluent ? "Fluent" : "Default"
     return Container{
       Padding: 24.0,
       Gap: 16.0,
@@ -35,8 +18,8 @@ internal sealed class QuickStartCell : Cell {
         Class: "card",
         Gap: 12.0,
         Text{ Content: "Goo Themes QuickStart", FontSize: 20.0, FontWeight: 600 },
-        Text{ Class: "muted", Content: "Active preset: ${currentPresetName()} (${dark ? "Dark" : "Light"})" },
-        Text{ Class: "code", Content: "Theme: Themes.${currentPresetName()}" },
+        Text{ Class: "muted", Content: "Active preset: $name (${dark ? "Dark" : "Light"})" },
+        Text{ Class: "code", Content: "Theme: Themes.$name" },
         Row{
           Gap: 8.0,
           Button{
@@ -49,14 +32,14 @@ internal sealed class QuickStartCell : Cell {
           },
           Button{
             OnClick: () -> {
-              presetIndex = (presetIndex + 1) % 6
-              window.Theme = currentPresetTheme()
+              fluent = !fluent
+              window.Theme = fluent ? Themes.Fluent : Themes.Default
             },
             Text("Next Theme"),
           },
-          Theme.Scope(Themes.Emerald, () -> Button{
+          Theme.Scope(Themes.GitHubDark, () -> Button{
             Class: "primary",
-            Text("Emerald Subtree"),
+            Text("GitHubDark Subtree"),
           }),
         },
       },
