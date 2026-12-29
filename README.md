@@ -17,11 +17,28 @@ let window = Window{
 }
 ```
 
-Included themes: `Default` (`Bone` light with `Ink` dark), `Bone`, `BoneGlass`, `Ink`, `InkGlass`, `GitHubDark`, `Fluent`, `FluentMica`, `FluentLight`, `FluentDark`, `Native`, `Paper`, `Nordic`, `Cyber`, and `Emerald`, plus `Themes.WithGlass(Theme)` and `Themes.WithHighContrast(Theme)`.
+### Adaptive themes
+
+`Themes.Default` pairs `Bone` in light mode with `Ink` in dark mode. These presets also adapt to `Window.ThemeMode`.
+
+| Preset | Appearance |
+| --- | --- |
+| `Themes.Tactile` | Raised keys with animated presses and recessed fields |
+| `Themes.Minimal` | Monochrome pill buttons and soft, borderless fields |
+| `Themes.EInk` | Paper grain, serif text, ruled fields and instant ink inversion |
+| `Themes.Aqua` | Pinstriped panels and glossy blue buttons |
+| `Themes.Aero` | Translucent glass panels and split button gradients |
+| `Themes.Fluent` | Windows 11 controls and surfaces |
+| `Themes.FluentMica` | Fluent controls over a native window material |
+| `Themes.Native` | Platform-specific colors and typography |
+
+E-Ink grain and Aqua pinstripes keep the same spacing as a panel resizes. Goo clips each texture to the panel. Beyond 2560 × 1440 logical pixels, the base color shows through.
+
+Use `Themes.WithHighContrast(theme)` to strengthen text, borders and focus outlines.
 
 ### Fixed dark and light themes
 
-`Ink`, `InkGlass`, `GitHubDark`, and `FluentDark` are always dark. `Bone`, `BoneGlass`, and `FluentLight` are always light. The title bar and the window material follow `Window.ThemeMode`, not the theme, so set it to match:
+`Ink`, `InkGlass`, `GitHubDark`, and `FluentDark` are always dark. `Bone`, `BoneGlass`, and `FluentLight` are always light. Set `Window.ThemeMode` to match so the title bar and window material use the same mode.
 
 ```gs
 let window = Window{
@@ -34,7 +51,7 @@ let window = Window{
 
 ### Glass themes
 
-`BoneGlass`, `InkGlass`, `FluentMica`, and `WithGlass` show the native window material: Mica on Windows and blur on macOS and Linux. Where the system has no such material, or the user turned transparency off, the window uses the opaque canvas color.
+`Aero` requests native blur. `BoneGlass`, `InkGlass`, `FluentMica`, and `Themes.WithGlass(theme)` request Mica on Windows and blur on macOS and Linux. The window uses an opaque fallback when the system cannot provide the material or transparency is disabled.
 
 ## Build and Test
 
